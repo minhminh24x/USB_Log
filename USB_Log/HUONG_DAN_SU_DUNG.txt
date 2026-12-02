@@ -67,17 +67,26 @@ Dành cho máy tính cá nhân hoặc các máy tính mà bạn muốn:
 ================================================================================
 Toàn bộ kết quả được lưu gọn gàng trong thư mục: E:\USB_Log\USB_Logs\
 
-1. Xem sơ đồ cây thư mục: Mở file "root.txt"
+1. Xem Dashboard trực quan 100% Offline:
+   - Nhấp đúp vào file "open_dashboard.bat" trong E:\USB_Log (hoặc mở dashboard.html).
+   - Có bộ lọc hành động, tìm kiếm tên file, lịch sử phiên theo tên máy và cây thư mục.
+
+2. Xem sơ đồ cây thư mục: Mở file "root.txt"
    - Thể hiện sơ đồ các thư mục trên USB dạng cây phân cấp (chỉ Folder kèm dấu /).
-   - Tự động cập nhật lại mỗi khi cắm USB hoặc khi tạo/xóa thư mục mới.
+   - Tự động cập nhật lại mỗi khi cắm USB hoặc khi tạo/đổi tên/xóa thư mục.
 
-2. Xem chi tiết file ra / vào:
-   - Mở file "log_history.txt" (dạng text đơn giản).
+3. Xem chi tiết file ra / vào:
+   - Mở file "log_history.txt" (dạng text đơn giản kèm dung lượng).
    - Mở file "log_history.md" (dạng Markdown đẹp mắt).
-   - Mở file "log_history.json" (dữ liệu cấu trúc).
+   - Mở file "log_history.jsonl" (dữ liệu cấu trúc JSON Lines).
 
-3. Xem tổng số lần cắm:
-   - Mở file "E:\USB_Log\.usb_data\state.json".
+4. Xem tổng số lần cắm & cấu hình:
+   - Mở file "E:\USB_Log\.usb_data\state.json" (có bản dự phòng .bak chống hỏng file).
+   - Mở file "E:\USB_Log\config.json" để tùy chỉnh thông số (SHA-256, cảnh báo, xoay vòng log...).
+
+5. Mẹo rút USB an toàn (Safe Eject):
+   - Khi bạn chọn "Safely Remove Hardware" trên Windows, USB_Monitor v2.0 sẽ tự động
+     nhả handle, ghi chốt phiên (SAFE EJECT) và thoát sạch — không gây lỗi "device in use".
 
 ================================================================================
            TÍNH NĂNG ĐẶC BIỆT: GIÁM SÁT Ổ ĐĨA ẢO VERACRYPT

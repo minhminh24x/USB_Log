@@ -10,11 +10,18 @@ if %errorlevel% neq 0 (
     exit /b
 )
 
-REM Chuyen vao thu muc chua script
 cd /d "%~dp0"
 
-REM Thuc thi script PowerShell go cai dat
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0uninstall_autorun_pc.ps1"
+set "PS_SCRIPT=%~dp0scripts\uninstall_autorun_pc.ps1"
+if not exist "%PS_SCRIPT%" set "PS_SCRIPT=%~dp0uninstall_autorun_pc.ps1"
+
+if not exist "%PS_SCRIPT%" (
+    echo [X] Khong tim thay uninstall_autorun_pc.ps1!
+    pause
+    exit /b 1
+)
+
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PS_SCRIPT%" -NoPause
 
 echo.
 pause

@@ -120,13 +120,25 @@ Hệ thống hoạt động theo mô hình **Event-Driven Non-Intrusive Engine**
   - Mọi thao tác ghi log đều mở, flush dữ liệu và đóng handle ngay lập tức trong thời gian **< 1ms**.
   - Trong 99.99% thời gian cắm USB, file log luôn ở trạng thái đóng (closed), không giữ handle dang dở, ngăn ngừa nguy cơ hỏng bảng FAT.
 
+### 2.8. Nâng Cấp Kiến Trúc v2.0 (Safe Eject, Atomic Storage & Zero-Contention Clipboard)
+- **Cửa sổ Win32 ẩn bắt tín hiệu Safe Eject & Shutdown (`src/win32_api.py`):**
+  - Tạo cửa sổ top-level ẩn (`CreateWindowExW`) và đăng ký `RegisterDeviceNotificationW` (`DBT_DEVTYP_HANDLE`).
+  - Khi người dùng bấm **Safely Remove Hardware**, Windows gửi `WM_DEVICECHANGE` (`DBT_DEVICEQUERYREMOVE`). Engine lập tức gọi `CancelIoEx`, chờ luồng watcher đóng handle trong `< 0.6s`, flush toàn bộ log + chốt phiên `SAFE EJECT`, rồi trả về `TRUE` để Windows rút ổ đĩa an toàn 100% không báo bận.
+  - Khi Windows tắt máy (`WM_QUERYENDSESSION`), Engine chốt phiên `WINDOWS_SHUTDOWN` ngay lập tức.
+- **Lưu trữ nguyên tử chống hỏng dữ liệu (`src/storage.py`):**
+  - Toàn bộ thao tác ghi `state.json`, `root.txt`, `config.json`, `dashboard.html` đều ghi ra file tạm `.tmp`, gọi `fsync()`, rồi tráo nguyên tử bằng `os.replace()`. `state.json` luôn giữ bản dự phòng `state.json.bak` tự khôi phục nếu bị rút điện giữa chừng.
+- **Clipboard Không Xung Đột (`GetClipboardSequenceNumber`):**
+  - Chỉ mở Clipboard khi số thứ tự hệ thống thay đổi, tránh khóa Clipboard định kỳ gây lỗi `Ctrl+C` ở Excel/IDE. Đọc thêm `Preferred DropEffect` để phân biệt `Cut` nội bộ (`Move`) với `Cut` ra máy chủ (`Out`).
+- **Nhận diện VeraCrypt chính xác (`QueryDosDeviceW`):**
+  - Kiểm tra đích thiết bị NT kernel (`\Device\VeraCryptVolume*`) để không nhận nhầm ổ đĩa ISO, ổ mạng hay USB thứ 2.
+
 ---
 
 ## 3. Khả Năng Mở Rộng & Tương Thích
 
 | Hệ Điều Hành | Trạng Thái | Công Nghệ Cốt Lõi |
 | :--- | :--- | :--- |
-| **Windows 10 / 11** | Sẵn sàng (v1.2) | Win32 API, `ReadDirectoryChangesW`, Task Scheduler XML |
+| **Windows 10 / 11** | Sẵn sàng (v2.0) | Win32 API, `ReadDirectoryChangesW`, `WM_DEVICECHANGE`, `QueryDosDeviceW`, Task Scheduler XML |
 | **Windows 7 / 8 / 8.1** | Tương thích ngược | Win32 API, fallback PowerShell v3.0+ |
 | **Linux (Roadmap)** | Kế hoạch v3.0 | `inotify`, `systemd` user service / `udev` rule |
 | **macOS (Roadmap)** | Kế hoạch v3.0 | `FSEvents`, `launchd` plist agent |

@@ -1,8 +1,7 @@
 # ==============================================================================
-# SCRIPT CAI DAT TU DONG CHAY KHI CAM USB VAO MAY (TRUONG HOP 1)
+# SCRIPT CAI DAT TU DONG CHAY KHI CAM USB VAO MAY (v2.0)
 # ==============================================================================
 
-# Kiem tra quyen Administrator va tu dong xin quyen UAC neu chua co
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin) {
     Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`"" -Verb RunAs
@@ -15,43 +14,54 @@ Write-Host "==========================================================" -Foregro
 
 $TaskName = "AutoLaunch_USB_Logger"
 
-# Lenh thuc thi khi cam USB: Tu dong quet tim USB_Monitor.exe tren o USB
+# Retry up to 5 times (1s interval) because Event ID 2003/2100 can fire slightly
+# before Windows finishes mounting the volume letter.
 $ExecScript = @'
-Get-Volume | Where-Object { 
-    $_.DriveLetter -and (
-        (Test-Path ("$($_.DriveLetter):\USB_Log\USB_Monitor.exe")) -or
-        (Test-Path ("$($_.DriveLetter):\USB_Monitor.exe")) -or 
-        (Test-Path ("$($_.DriveLetter):\.system\USB_Monitor.exe")) -or
-        (Test-Path ("$($_.DriveLetter):\usb_monitor.py")) -or
-        (Test-Path ("$($_.DriveLetter):\.system\usb_monitor.py"))
-    ) 
-} | ForEach-Object {
-    $drive = "$($_.DriveLetter):"
-    if (Test-Path "$drive\USB_Log\USB_Monitor.exe") {
-        Start-Process "$drive\USB_Log\USB_Monitor.exe" -WindowStyle Hidden
-    } elseif (Test-Path "$drive\USB_Monitor.exe") {
-        Start-Process "$drive\USB_Monitor.exe" -WindowStyle Hidden
-    } elseif (Test-Path "$drive\.system\USB_Monitor.exe") {
-        Start-Process "$drive\.system\USB_Monitor.exe" -WindowStyle Hidden
-    } elseif (Test-Path "$drive\usb_monitor.py") {
-        Start-Process "python.exe" -ArgumentList "`"$drive\usb_monitor.py`"" -WindowStyle Hidden
-    } elseif (Test-Path "$drive\.system\usb_monitor.py") {
-        Start-Process "python.exe" -ArgumentList "`"$drive\.system\usb_monitor.py`"" -WindowStyle Hidden
+$launched = $false
+for ($attempt = 0; $attempt -lt 5; $attempt++) {
+    $vols = Get-Volume | Where-Object {
+        $_.DriveLetter -and (
+            (Test-Path ("$($_.DriveLetter):\USB_Log\USB_Monitor.exe")) -or
+            (Test-Path ("$($_.DriveLetter):\USB_Monitor.exe")) -or
+            (Test-Path ("$($_.DriveLetter):\.system\USB_Monitor.exe")) -or
+            (Test-Path ("$($_.DriveLetter):\usb_monitor.py")) -or
+            (Test-Path ("$($_.DriveLetter):\.system\usb_monitor.py"))
+        )
     }
+    foreach ($v in $vols) {
+        $drive = "$($v.DriveLetter):"
+        if (Test-Path "$drive\USB_Log\USB_Monitor.exe") {
+            Start-Process "$drive\USB_Log\USB_Monitor.exe" -WindowStyle Hidden
+            $launched = $true
+        } elseif (Test-Path "$drive\USB_Monitor.exe") {
+            Start-Process "$drive\USB_Monitor.exe" -WindowStyle Hidden
+            $launched = $true
+        } elseif (Test-Path "$drive\.system\USB_Monitor.exe") {
+            Start-Process "$drive\.system\USB_Monitor.exe" -WindowStyle Hidden
+            $launched = $true
+        } elseif (Test-Path "$drive\usb_monitor.py") {
+            Start-Process "python.exe" -ArgumentList "`"$drive\usb_monitor.py`"" -WindowStyle Hidden
+            $launched = $true
+        } elseif (Test-Path "$drive\.system\usb_monitor.py") {
+            Start-Process "python.exe" -ArgumentList "`"$drive\.system\usb_monitor.py`"" -WindowStyle Hidden
+            $launched = $true
+        }
+    }
+    if ($launched) { break }
+    Start-Sleep -Seconds 1
 }
 '@
 
 $Base64Command = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($ExecScript))
 
-# Bat log DriverFrameworks neu chua bat
+# Enable DriverFrameworks Operational log if disabled
 wevtutil sl "Microsoft-Windows-DriverFrameworks-UserMode/Operational" /e:true 2>$null
 
-# Tao dinh dang XML chuan Windows Task Scheduler
 $TaskXml = @"
 <?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>Tu dong kich hoat trinh ghi log USB khi cam vao may</Description>
+    <Description>Tu dong kich hoat trinh ghi log USB Monitor v2.0 khi cam vao may</Description>
   </RegistrationInfo>
   <Triggers>
     <EventTrigger>
@@ -104,14 +114,20 @@ try {
         Write-Host "==========================================================" -ForegroundColor Green
         Write-Host "[+] CAI DAT THANH CONG 100%!" -ForegroundColor Green
         Write-Host "==========================================================" -ForegroundColor Green
-        Write-Host "- Task '$TaskName' da duoc tao voi Event Trigger tu dong." -ForegroundColor White
+        Write-Host "- Task '$TaskName' da duoc tao voi Event Trigger tu dong (co retry)." -ForegroundColor White
         Write-Host "- Moi khi cam USB vao may tinh nay:" -ForegroundColor White
         Write-Host "  -> Windows se tu dong kich hoat ngam trinh ghi log ngay lap tuc." -ForegroundColor Yellow
         Write-Host "  -> Ban khong can mo bat ky file nao thu cong." -ForegroundColor Yellow
 
         $scriptDir = Split-Path -Parent $PSCommandPath
-        $exePath = Join-Path $scriptDir "USB_Monitor.exe"
-        if (Test-Path $exePath) {
+        $parentDir = Split-Path -Parent $scriptDir
+        $exePath = @(
+            (Join-Path $scriptDir "USB_Monitor.exe"),
+            (Join-Path $parentDir "USB_Monitor.exe"),
+            (Join-Path (Join-Path $parentDir "USB_Log") "USB_Monitor.exe")
+        ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+
+        if ($exePath) {
             Write-Host "- Dang kich hoat ngam USB_Monitor.exe cho phien cam nay..." -ForegroundColor Cyan
             Start-Process $exePath -WindowStyle Hidden
             Write-Host "  -> Da bat dau ghi log va tao thu muc USB_Logs ngay lap tuc!" -ForegroundColor Green

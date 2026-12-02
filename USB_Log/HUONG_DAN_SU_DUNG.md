@@ -8,11 +8,12 @@
 
 | Tên file | Mô tả |
 | :--- | :--- |
-| 🚀 **`USB_Monitor.exe`** | **Ứng dụng lõi độc lập:** Tự động giám sát toàn bộ USB, đếm số lần cắm/rút, quét vẽ cây thư mục snapshot (`root.txt`), ghi log thao tác file (`In`, `Out`, `Delete`, `Move`, `Add`). Không cần cài đặt Python. |
-| ⚙️ **`setup_autorun_pc.ps1`** | **Script cấu hình Auto-run:** Cài đặt Windows Task Scheduler để máy tính tự động kích hoạt `USB_Monitor.exe` ngầm 100% mỗi khi cắm USB vào. |
-| 📁 **`create_stealth_usb.ps1`** | **Script cấu hình ngụy trang tàng hình:** Tự tạo shortcut thư mục `Tai_Lieu` và ẩn hệ thống toàn bộ công cụ giám sát. |
-| 📄 **`HUONG_DAN_SU_DUNG.txt`** | File hướng dẫn định dạng Text thuần, mở đọc được trên mọi máy bằng Notepad. |
-| 📖 **`HUONG_DAN_SU_DUNG.md`** | File tài liệu định dạng Markdown chi tiết. |
+| 🚀 **`USB_Monitor.exe`** | **Ứng dụng lõi độc lập (v2.0):** Giám sát toàn bộ USB, hỗ trợ Safe Eject không báo bận, đếm phiên cắm + tên máy, vẽ cây thư mục (`root.txt`), xuất nhật ký TXT/MD/JSONL và Dashboard HTML5 Offline. |
+| 📊 **`open_dashboard.bat`** | **[1-Click] Mở Dashboard kiểm toán:** Tạo mới và mở ngay `USB_Logs\dashboard.html` trên trình duyệt (100% offline). |
+| ⚙️ **`setup_autorun.bat`** | **[1-Click] Cài đặt Auto-run:** Tự gọi `scripts\setup_autorun_pc.ps1` đăng ký Windows Task Scheduler để tự chạy ngầm khi cắm USB. |
+| 🗑️ **`uninstall_autorun.bat`** | **[1-Click] Gỡ cài đặt:** Tự gọi `scripts\uninstall_autorun_pc.ps1` dừng êm tiến trình (`--stop`) và xóa sạch Task Scheduler. |
+| 📁 **`scripts/`** | Thư mục chứa các script PowerShell hỗ trợ (`setup_autorun_pc.ps1`, `uninstall_autorun_pc.ps1`, `create_stealth_usb.ps1`). |
+| 📄 **`HUONG_DAN_SU_DUNG.txt`** & **`HUONG_DAN_SU_DUNG.md`** | Tài liệu hướng dẫn sử dụng chi tiết. |
 
 ---
 
@@ -88,14 +89,17 @@ WshShell.Run "USB_Monitor.exe", 0, False
 
 Toàn bộ kết quả được gom gọn gàng trong thư mục: **`E:\USB_Log\USB_Logs\`**:
 
-1. **Xem sơ đồ cây thư mục:** Mở file **`root.txt`**
+1. **Xem Dashboard trực quan (Offline HTML5):** Nhấp đúp **`E:\USB_Log\open_dashboard.bat`** (hoặc mở `E:\USB_Log\USB_Logs\dashboard.html`).
+2. **Xem sơ đồ cây thư mục:** Mở file **`root.txt`**
    * Chỉ hiển thị các thư mục kèm đuôi `/`.
-   * Tự động làm mới mỗi khi cắm USB hoặc khi có thư mục mới được tạo/xóa.
-2. **Xem chi tiết file ra / vào:**
-   * Mở file **`log_history.txt`** (xem dạng text đơn giản).
-   * Mở file **`log_history.md`** (xem dạng Markdown đẹp mắt).
-   * Mở file **`log_history.json`** (dành cho phần mềm xử lý dữ liệu).
-3. **Xem tổng số lần cắm:** Mở file `E:\USB_Log\.usb_data\state.json`.
+   * Tự động làm mới mỗi khi cắm USB hoặc khi tạo/đổi tên/xóa thư mục.
+3. **Xem chi tiết file ra / vào:**
+   * Mở file **`log_history.txt`** (dạng text kèm dung lượng file).
+   * Mở file **`log_history.md`** (dạng Markdown chuẩn).
+   * Mở file **`log_history.jsonl`** (dữ liệu cấu trúc JSON Lines).
+4. **Xem tổng số lần cắm & Tùy chỉnh cấu hình:**
+   * Mở `E:\USB_Log\.usb_data\state.json` để xem lịch sử phiên (kèm tên máy, user, thống kê `In/Out`).
+   * Mở `E:\USB_Log\config.json` để tùy chỉnh ngưỡng gom nhóm, bật băm SHA-256 khi Copy ra, hoặc bật cảnh báo Telegram/Discord.
 
 ---
 

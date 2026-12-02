@@ -1,11 +1,15 @@
 # ==============================================================================
-# SCRIPT GO CAI DAT TU DONG CHAY USB MONITOR (UNINSTALL)
+# SCRIPT GO CAI DAT TU DONG CHAY USB MONITOR (UNINSTALL v2.0)
 # ==============================================================================
 
-# Kiem tra quyen Administrator va tu dong xin quyen UAC neu chua co
+param(
+    [switch]$NoPause
+)
+
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin) {
-    Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`"" -Verb RunAs
+    $extra = if ($NoPause) { " -NoPause" } else { "" }
+    Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`"$extra" -Verb RunAs
     exit
 }
 
@@ -15,17 +19,34 @@ Write-Host "==========================================================" -Foregro
 
 $TaskName = "AutoLaunch_USB_Logger"
 
-# 1. Dung tien trinh USB_Monitor neu dang chay
-Write-Host "[*] Dang dung cac tien trinh USB_Monitor dang chay..." -ForegroundColor Cyan
+# 1. Thu gui lenh dung an toan (--stop) de flush log & luu Plug-out truoc khi force-kill
+Write-Host "[*] Dang dung an toan cac tien trinh USB_Monitor dang chay..." -ForegroundColor Cyan
+$scriptDir = Split-Path -Parent $PSCommandPath
+$parentDir = Split-Path -Parent $scriptDir
+$exePath = @(
+    (Join-Path $scriptDir "USB_Monitor.exe"),
+    (Join-Path $parentDir "USB_Monitor.exe"),
+    (Join-Path (Join-Path $parentDir "USB_Log") "USB_Monitor.exe")
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($exePath) {
+    try {
+        Start-Process -FilePath $exePath -ArgumentList "--stop" -WindowStyle Hidden -Wait -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 800
+    } catch {}
+}
+
 $stopped = 0
 Get-Process -Name "USB_Monitor" -ErrorAction SilentlyContinue | ForEach-Object {
-    Stop-Process -Id $_.Id -Force
-    $stopped++
+    try {
+        Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
+        $stopped++
+    } catch {}
 }
+
 if ($stopped -gt 0) {
-    Write-Host "[+] Da dung $stopped tien trinh USB_Monitor." -ForegroundColor Green
+    Write-Host "[+] Da dung $stopped tien trinh USB_Monitor con lai." -ForegroundColor Green
 } else {
-    Write-Host "[-] Khong co tien trinh USB_Monitor nao dang chay." -ForegroundColor Gray
+    Write-Host "[+] Tat ca tien trinh USB_Monitor da dung an toan." -ForegroundColor Green
 }
 
 # 2. Xoa Scheduled Task khoi Windows Task Scheduler
@@ -49,5 +70,7 @@ try {
     Write-Host "[X] Loi khi xoa Task: $_" -ForegroundColor Red
 }
 
-Write-Host "`nNhan phim bat ky de thoat..."
-$null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
+if (-not $NoPause) {
+    Write-Host "`nNhan phim bat ky de thoat..."
+    $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
+}

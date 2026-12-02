@@ -1,7 +1,7 @@
 # 🔌 USB Monitor & Activity Logger (Universal Portable)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.2.0-blue.svg" alt="Version 1.2.0" />
+  <img src="https://img.shields.io/badge/Version-2.0.0-blue.svg" alt="Version 2.0.0" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6.svg?logo=windows" alt="Platform" />
   <img src="https://img.shields.io/badge/CPU%20Usage-0.0%25%20(Zero--Polling)-success.svg" alt="Zero Polling" />
   <img src="https://img.shields.io/badge/VeraCrypt-Supported-9cf.svg" alt="VeraCrypt Supported" />
@@ -16,14 +16,15 @@ Một giải pháp **giám sát, kiểm toán và đếm số lần cắm/rút U
 
 ## ✨ Tính Năng Nổi Bật
 
-- ⚡ **Kiến Trúc Win32 Event-Driven 100% (Zero-Polling):** Sử dụng trực tiếp `kernel32.ReadDirectoryChangesW` từ Windows Kernel. Chỉ thức dậy khi có I/O event thực tế, **tiêu hao đúng 0.0% CPU**, không đọc/ghi đĩa liên tục gây nóng máy hay nhấp nháy đèn USB.
-- 🔐 **Hỗ Trợ Giám Sát Vùng Mã Hóa VeraCrypt:** Tự động phát hiện khi container (`.hc`) được mở khóa thành ổ đĩa ảo (ví dụ `Z:\`), ghi log sự kiện Mount/Unmount và giám sát chi tiết các thao tác bên trong vùng mã hóa với tiền tố `[VeraCrypt-Z:]`.
-- 🔢 **Bộ Đếm Số Lần Cắm & Thời Lượng Phiên (Session Tracking):** Tự động đếm tăng số lần cắm USB vào máy (`SESSION #1`, `#2`...), tính toán chính xác thời gian cắm (`plug_in`), thời gian rút (`plug_out`) và tổng thời lượng phiên.
-- 🌳 **Cây Thư Mục Trực Quan (`root.txt`):** Tự động vẽ sơ đồ cây thư mục (chỉ gồm Folder kèm ký tự `/`), tự động làm mới mỗi khi cắm USB hoặc khi có thư mục mới được tạo/xóa.
-- 📦 **Gom Nhóm Thông Minh (Smart Debounce & Batching):** Sử dụng cửa sổ 1.5 giây. Khi người dùng copy số lượng lớn file (> 8 items), hệ thống tự động gộp thành 1 dòng tóm tắt súc tích thay vì làm tràn ngập file log.
-- 📋 **Phát Hiện Copy Ra Ngoài (Clipboard Out Tracking):** Bắt sự kiện người dùng nhấn `Ctrl + C` trên USB và dán ra máy tính chủ.
-- 🚀 **Hỗ Trợ 100% Gỡ Cài Đặt (Uninstall):** Tích hợp sẵn bộ công cụ gỡ bỏ hoàn toàn Scheduled Task khỏi hệ thống chỉ bằng 1 cú nhấp chuột.
-- 🛡️ **An Toàn Bộ Nhớ 64-bit & Single-Instance Mutex:** Sử dụng Windows Named Mutex chống chạy trùng lặp nhiều tiến trình, cấu hình bộ đệm bounded buffer ngăn ngừa triệt để lỗi crash hệ thống.
+- ⚡ **Kiến Trúc Win32 Event-Driven 100% (Zero-Polling):** Sử dụng trực tiếp `kernel32.ReadDirectoryChangesW` từ Windows Kernel (tự phục hồi khi buffer overflow `ERROR_NOTIFY_ENUM_DIR`). Tiêu hao **0.0% CPU** khi rảnh.
+- ⏏️ **Hỗ Trợ Rút USB An Toàn (Safe Eject & Windows Shutdown):** Lắng nghe `WM_DEVICECHANGE` (`DBT_DEVICEQUERYREMOVE`) và `WM_QUERYENDSESSION`, tự động nhả handle và chốt phiên tức thì khi bạn bấm *Safely Remove Hardware* — không bao giờ gặp lỗi *"device is currently in use"*.
+- 📊 **Dashboard Kiểm Toán HTML5 Offline (`dashboard.html`):** Giao diện phân tích trực quan 100% offline mở 1-click bằng `open_dashboard.bat` (KPI, tìm kiếm & lọc sự kiện, lịch sử phiên theo tên máy/user, biểu đồ, cây thư mục).
+- 🔐 **Giám Sát Vùng Mã Hóa VeraCrypt Chính Xác (`QueryDosDeviceW`):** Nhận diện chuẩn ổ đĩa ảo `\Device\VeraCryptVolume*`, ghi log Mount/Unmount, hỗ trợ đầy đủ Smart Move Pairing và đường dẫn tương đối bên trong ổ mã hóa.
+- 🔢 **Bộ Đếm Phiên, Metadata Máy Chủ & Lưu Trữ Nguyên Tử (Atomic Storage):** Đếm số lần cắm, ghi nhận tên máy/user/OS, thống kê dung lượng `In/Out`, bảo vệ `state.json` bằng ghi nguyên tử kèm bản sao lưu `.bak` chống hỏng file khi rút đột ngột.
+- 🌳 **Cây Thư Mục Trực Quan (`root.txt`):** Sơ đồ cây chỉ gồm Folder kèm dấu `/`, chống vòng lặp symlink, tự động làm mới khi tạo, đổi tên **và cả khi xóa thư mục**.
+- 📋 **Clipboard Out Không Xung Đột (`GetClipboardSequenceNumber`):** Không khóa Clipboard định kỳ, hỗ trợ phân biệt `Cut` nội bộ (`Move`) với `Cut`/`Copy` ra máy tính (`Out`), tùy chọn băm **SHA-256** (`forensic_sha256_on_out`).
+- ⚙️ **Cấu Hình Linh Hoạt (`config.json`) & Cảnh Báo Tùy Chọn:** Tùy chỉnh ngưỡng gom nhóm, xoay vòng log (`max_log_size_mb`), bộ lọc mở rộng, và cảnh báo bất đồng bộ qua Telegram/Discord Webhook.
+- 🚀 **Cài Đặt, Gỡ Cài Đặt 1-Click & CLI Chuyên Nghiệp:** Hỗ trợ `--status`, `--stop` (dừng êm), `--report`, `--open-dashboard`, `--target`.
 
 ---
 
@@ -35,24 +36,48 @@ usb_log/
 ├── README.md                    # Tài liệu giới thiệu tổng quan & hướng dẫn
 ├── LICENSE                      # Giấy phép mã nguồn mở MIT
 ├── CHANGELOG.md                 # Lịch sử cập nhật phiên bản chi tiết
-├── VERSION                      # Phiên bản hiện tại (1.2.0)
+├── VERSION                      # Phiên bản hiện tại (2.0.0)
 ├── requirements.txt             # Thư viện build (pyinstaller)
-├── build.bat                    # Script 1-click tự động biên dịch USB_Monitor.exe
-├── usb_monitor.py               # Toàn bộ mã nguồn Engine cốt lõi
+├── build.bat                    # Script 1-click biên dịch USB_Monitor.exe & đồng bộ USB_Log/
+├── usb_monitor.py               # Entry point & giao diện dòng lệnh (CLI)
 │
-├── USB_Log/                     # THƯ MỤC PHÂN PHỐI PORTABLE (Copy vào USB)
-│   ├── USB_Monitor.exe          # Bản chạy độc lập 8.5MB (chạy ngầm, không cần Python)
+├── src/                         # Kiến trúc Engine module hóa v2.0
+│   ├── __init__.py
+│   ├── win32_api.py             # Wrapper Win32 64-bit, Safe Eject Window, Clipboard, Mutex
+│   ├── engine.py                # USBMonitorEngine cốt lõi (Watcher, Debounce, Move Pairing)
+│   ├── storage.py               # AtomicStateStore (.bak), MultiFormatLogger (TXT/MD/JSONL)
+│   ├── tree.py                  # Trình tạo cây thư mục an toàn (chống symlink loop)
+│   ├── dashboard.py             # Trình tạo Dashboard HTML5 Offline tự chứa
+│   ├── config.py                # Tải & kiểm tra cấu hình config.json
+│   └── alerts.py                # Cảnh báo bất đồng bộ Telegram/Discord (tùy chọn)
+│
+├── scripts/                     # Mã nguồn kịch bản triển khai (Single Source of Truth)
+│   ├── open_dashboard.bat       # [1-Click] Mở Dashboard kiểm toán HTML5 Offline
 │   ├── setup_autorun.bat        # [1-Click] Cài tự động chạy khi cắm USB vào máy
-│   ├── setup_autorun_pc.ps1     # Script PowerShell đăng ký Task Scheduler
-│   ├── uninstall_autorun.bat    # [1-Click] GỠ CÀI ĐẶT tự động chạy khỏi máy tính
-│   ├── uninstall_autorun_pc.ps1 # Script PowerShell gỡ bỏ Task Scheduler & dừng tiến trình
-│   ├── create_stealth_usb.ps1   # Công cụ thiết lập chế độ tàng hình (System/Hidden)
-│   ├── HUONG_DAN_SU_DUNG.md     # Hướng dẫn sử dụng chi tiết (Markdown)
-│   └── HUONG_DAN_SU_DUNG.txt    # Hướng dẫn nhanh cho người dùng cuối
+│   ├── setup_autorun_pc.ps1     # Script PowerShell đăng ký Task Scheduler (có retry)
+│   ├── uninstall_autorun.bat    # [1-Click] Gỡ cài đặt tự động chạy khỏi máy tính
+│   ├── uninstall_autorun_pc.ps1 # Script PowerShell dừng êm (--stop) & gỡ Task Scheduler
+│   └── create_stealth_usb.ps1   # Công cụ thiết lập chế độ ngụy trang (portable)
 │
-└── docs/                        # Tài liệu kỹ thuật nâng cao
-    ├── ARCHITECTURE.md          # Chi tiết kỹ thuật Win32 Event-Driven & VeraCrypt
-    └── ROADMAP.md               # Tầm nhìn scale dự án (GUI, Cloud Alert, Encryption)
+├── tests/                       # Bộ kiểm thử tự động Unit & Integration (unittest)
+│   └── test_usb_monitor.py
+│
+├── docs/                        # Tài liệu thiết kế & kỹ thuật
+│   ├── ARCHITECTURE.md          # Chi tiết kỹ thuật Win32 Event-Driven, Safe Eject & VeraCrypt
+│   ├── DESIGN.md                # Tài liệu thiết kế tổng hợp ban đầu
+│   └── ROADMAP.md               # Tầm nhìn mở rộng dự án
+│
+└── USB_Log/                     # THƯ MỤC PHÂN PHỐI PORTABLE (Copy trực tiếp vào USB)
+    ├── USB_Monitor.exe          # Bản chạy độc lập (chạy ngầm, không cần Python)
+    ├── open_dashboard.bat       # [1-Click] Mở Dashboard kiểm toán HTML5 Offline
+    ├── setup_autorun.bat        # [1-Click] Cài tự động chạy khi cắm USB
+    ├── uninstall_autorun.bat    # [1-Click] Gỡ cài đặt tự động chạy
+    ├── HUONG_DAN_SU_DUNG.md     # Hướng dẫn sử dụng chi tiết (Markdown)
+    ├── HUONG_DAN_SU_DUNG.txt    # Hướng dẫn nhanh cho người dùng cuối
+    └── scripts/                 # PowerShell backend (tự đồng bộ từ scripts/ khi build)
+        ├── setup_autorun_pc.ps1
+        ├── uninstall_autorun_pc.ps1
+        └── create_stealth_usb.ps1
 ```
 
 ---
@@ -101,11 +126,15 @@ Khi bạn muốn hủy tính năng tự động chạy trên một máy tính n�
 
 Toàn bộ kết quả được lưu trữ an toàn trong thư mục **`E:\USB_Log\USB_Logs\`**:
 
-1. **Sơ đồ cây thư mục:** Mở file **`root.txt`** để xem phân cấp folder trên USB (kết thúc bằng dấu `/`).
-2. **Nhật ký thao tác:**
-   - [log_history.txt](file:///d:/Code/01_Playground/usb_log/USB_Log/USB_Logs/log_history.txt): File nhật ký văn bản.
-   - [log_history.md](file:///d:/Code/01_Playground/usb_log/USB_Log/USB_Logs/log_history.md): File nhật ký định dạng Markdown trực quan.
-3. **Bộ đếm phiên:** Mở file `E:\USB_Log\.usb_data\state.json` để xem chi tiết lịch sử từng lần cắm.
+1. **Dashboard trực quan (Khuyên dùng):** Nhấp đúp **`E:\USB_Log\open_dashboard.bat`** (hoặc mở `E:\USB_Log\USB_Logs\dashboard.html`) để xem giao diện biểu đồ, lọc tìm sự kiện và lịch sử phiên 100% offline.
+2. **Sơ đồ cây thư mục:** Mở file **`root.txt`** để xem phân cấp folder trên USB (kết thúc bằng dấu `/`).
+3. **Nhật ký thao tác:**
+   - `log_history.txt`: File nhật ký văn bản kèm dung lượng file.
+   - `log_history.md`: File nhật ký định dạng Markdown chuẩn.
+   - `log_history.jsonl`: File nhật ký cấu trúc JSON Lines (phù hợp phân tích dữ liệu).
+4. **Bộ đếm phiên & cấu hình:**
+   - `E:\USB_Log\.usb_data\state.json`: Chi tiết lịch sử từng lần cắm (kèm bản sao lưu `.bak`).
+   - `E:\USB_Log\config.json`: Tùy chỉnh thông số vận hành (tự động tạo lần đầu).
 
 *Ví dụ định dạng log:*
 ```text
