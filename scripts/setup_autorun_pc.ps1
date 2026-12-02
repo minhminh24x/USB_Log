@@ -1,5 +1,5 @@
 # ==============================================================================
-# SCRIPT CAI DAT TU DONG CHAY KHI CAM USB VAO MAY (v2.0)
+# SCRIPT CAI DAT TU DONG CHAY KHI CAM USB VAO MAY (v2.0 - ZERO CONSOLE FLASH)
 # ==============================================================================
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -13,55 +13,55 @@ Write-Host "     THIET LAP TU DONG KICH HOAT GHI LOG CHO MOI USB      " -Foregro
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 $TaskName = "AutoLaunch_USB_Logger"
+$HelperDir = Join-Path $env:ProgramData "USB_Monitor"
+$LauncherVbs = Join-Path $HelperDir "launch_hidden.vbs"
 
-# Retry up to 5 times (1s interval) because Event ID 2003/2100 can fire slightly
-# before Windows finishes mounting the volume letter.
-$ExecScript = @'
-$launched = $false
-for ($attempt = 0; $attempt -lt 5; $attempt++) {
-    $vols = Get-Volume | Where-Object {
-        $_.DriveLetter -and (
-            (Test-Path ("$($_.DriveLetter):\USB_Log\USB_Monitor.exe")) -or
-            (Test-Path ("$($_.DriveLetter):\USB_Monitor.exe")) -or
-            (Test-Path ("$($_.DriveLetter):\.system\USB_Monitor.exe")) -or
-            (Test-Path ("$($_.DriveLetter):\usb_monitor.py")) -or
-            (Test-Path ("$($_.DriveLetter):\.system\usb_monitor.py"))
-        )
-    }
-    foreach ($v in $vols) {
-        $drive = "$($v.DriveLetter):"
-        if (Test-Path "$drive\USB_Log\USB_Monitor.exe") {
-            Start-Process "$drive\USB_Log\USB_Monitor.exe" -WindowStyle Hidden
-            $launched = $true
-        } elseif (Test-Path "$drive\USB_Monitor.exe") {
-            Start-Process "$drive\USB_Monitor.exe" -WindowStyle Hidden
-            $launched = $true
-        } elseif (Test-Path "$drive\.system\USB_Monitor.exe") {
-            Start-Process "$drive\.system\USB_Monitor.exe" -WindowStyle Hidden
-            $launched = $true
-        } elseif (Test-Path "$drive\usb_monitor.py") {
-            Start-Process "python.exe" -ArgumentList "`"$drive\usb_monitor.py`"" -WindowStyle Hidden
-            $launched = $true
-        } elseif (Test-Path "$drive\.system\usb_monitor.py") {
-            Start-Process "python.exe" -ArgumentList "`"$drive\.system\usb_monitor.py`"" -WindowStyle Hidden
-            $launched = $true
-        }
-    }
-    if ($launched) { break }
-    Start-Sleep -Seconds 1
-}
+# 1. Tao script VBScript chay qua wscript.exe (GUI subsystem -> 0% chop man hinh PowerShell/CMD)
+New-Item -ItemType Directory -Path $HelperDir -Force | Out-Null
+
+$VbsScript = @'
+Option Explicit
+Dim fso, shell, attempt, drv, root, launched, candidates, p
+Set fso = CreateObject("Scripting.FileSystemObject")
+Set shell = CreateObject("WScript.Shell")
+
+launched = False
+For attempt = 1 To 5
+    On Error Resume Next
+    For Each drv In fso.Drives
+        If drv.IsReady Then
+            root = drv.DriveLetter & ":"
+            candidates = Array( _
+                root & "\USB_Log\USB_Monitor.exe", _
+                root & "\USB_Monitor.exe", _
+                root & "\.system\USB_Monitor.exe" _
+            )
+            For Each p In candidates
+                If fso.FileExists(p) Then
+                    shell.Run Chr(34) & p & Chr(34), 0, False
+                    launched = True
+                    Exit For
+                End If
+            Next
+        End If
+    Next
+    On Error GoTo 0
+    If launched Then Exit For
+    WScript.Sleep 1000
+Next
 '@
 
-$Base64Command = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($ExecScript))
+Set-Content -Path $LauncherVbs -Value $VbsScript -Encoding ASCII
 
-# Enable DriverFrameworks Operational log if disabled
+# 2. Bat log DriverFrameworks neu chua bat
 wevtutil sl "Microsoft-Windows-DriverFrameworks-UserMode/Operational" /e:true 2>$null
 
+# 3. Dang ky Task Scheduler goi wscript.exe (tuyet doi khong mo cua so console)
 $TaskXml = @"
 <?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>Tu dong kich hoat trinh ghi log USB Monitor v2.0 khi cam vao may</Description>
+    <Description>Tu dong kich hoat USB Monitor v2.0 khi cam USB (Zero Console Flash)</Description>
   </RegistrationInfo>
   <Triggers>
     <EventTrigger>
@@ -96,8 +96,8 @@ $TaskXml = @"
   </Settings>
   <Actions Context="Author">
     <Exec>
-      <Command>powershell.exe</Command>
-      <Arguments>-WindowStyle Hidden -NoProfile -EncodedCommand $Base64Command</Arguments>
+      <Command>wscript.exe</Command>
+      <Arguments>//B //Nologo "$LauncherVbs"</Arguments>
     </Exec>
   </Actions>
 </Task>
@@ -106,18 +106,16 @@ $TaskXml = @"
 $TempXml = [System.IO.Path]::GetTempFileName() + ".xml"
 [System.IO.File]::WriteAllText($TempXml, $TaskXml, [System.Text.Encoding]::Unicode)
 
-Write-Host "[*] Dang dang ky Scheduled Task: $TaskName..." -ForegroundColor Cyan
+Write-Host "[*] Dang dang ky Scheduled Task: $TaskName (che do Zero-Flash wscript)..." -ForegroundColor Cyan
 
 try {
     $regResult = schtasks.exe /create /tn $TaskName /xml $TempXml /f
     if ($LASTEXITCODE -eq 0) {
         Write-Host "==========================================================" -ForegroundColor Green
-        Write-Host "[+] CAI DAT THANH CONG 100%!" -ForegroundColor Green
+        Write-Host "[+] CAI DAT THANH CONG 100% (KHONG CON CHOP POWERSHELL)!" -ForegroundColor Green
         Write-Host "==========================================================" -ForegroundColor Green
-        Write-Host "- Task '$TaskName' da duoc tao voi Event Trigger tu dong (co retry)." -ForegroundColor White
-        Write-Host "- Moi khi cam USB vao may tinh nay:" -ForegroundColor White
-        Write-Host "  -> Windows se tu dong kich hoat ngam trinh ghi log ngay lap tuc." -ForegroundColor Yellow
-        Write-Host "  -> Ban khong can mo bat ky file nao thu cong." -ForegroundColor Yellow
+        Write-Host "- Task '$TaskName' da chuyen sang wscript.exe (an tuyet doi 100%)." -ForegroundColor White
+        Write-Host "- File launcher: $LauncherVbs" -ForegroundColor Gray
 
         $scriptDir = Split-Path -Parent $PSCommandPath
         $parentDir = Split-Path -Parent $scriptDir

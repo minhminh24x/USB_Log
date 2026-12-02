@@ -70,6 +70,15 @@ try {
     Write-Host "[X] Loi khi xoa Task: $_" -ForegroundColor Red
 }
 
+# 3. Xoa thu muc launcher an trong ProgramData neu co
+$HelperDir = Join-Path $env:ProgramData "USB_Monitor"
+if (Test-Path $HelperDir) {
+    try {
+        Remove-Item $HelperDir -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host "[+] Da don dep launcher tai $HelperDir." -ForegroundColor Green
+    } catch {}
+}
+
 if (-not $NoPause) {
     Write-Host "`nNhan phim bat ky de thoat..."
     $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
